@@ -1,0 +1,16 @@
+services:
+  telegram-video-bot:
+    build: .
+    container_name: telegram-video-bot
+    restart: unless-stopped
+    init: true
+    volumes:
+      - ./downloads:/app/downloads
+    env_file:
+      - .env
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
