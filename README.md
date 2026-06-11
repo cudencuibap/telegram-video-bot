@@ -153,27 +153,44 @@ WATERMARK_CORNER_RATIO=0.28
 
 Clean mode logs the selected source format, whether social UI or a watermark was detected, crop margins or delogo coordinates, whether crop fallback was used, and the final render size.
 
-### Facebook Cookies
+### Cookies (strongly recommended for YouTube, often required for Facebook)
 
-Facebook often blocks anonymous extraction from Docker. Export browser cookies in Netscape `cookies.txt` format and place them at:
+YouTube increasingly demands sign-in verification ("Sign in to confirm you're not a bot"), and Facebook frequently blocks anonymous extraction. Providing browser cookies fixes both. The bot reads them from a `cookies/` directory that is **not** committed to Git, so you must create it yourself.
 
-```text
-cookies/facebook.txt
+**1. Create the directory and files before starting the bot.**
+
+The Docker Compose file mounts `./cookies` into the container, so the directory must exist. Create it plus empty placeholder files (yt-dlp simply skips a missing/empty file, so this is safe):
+
+```bash
+# macOS / Linux
+mkdir -p cookies
+touch cookies/youtube_cookies.txt cookies/facebook.txt
 ```
 
-Docker Compose mounts that file into `/app/cookies/facebook.txt` automatically. The downloader uses Chrome impersonation, a modern desktop user-agent, Facebook Android/Web extraction retries, and a generic fallback before returning `Facebook extraction blocked or login required`.
-
-### YouTube Cookies
-
-YouTube downloads use `yt-dlp` with Node.js JavaScript runtime support and GitHub-hosted EJS remote components. If available, the bot also sends a cookies file to `yt-dlp`.
-
-Export YouTube browser cookies in Netscape `cookies.txt` format and save them at:
-
-```text
-C:\Users\Hp\youtube_cookies.txt
+```powershell
+# Windows PowerShell
+New-Item -ItemType Directory -Force cookies | Out-Null
+New-Item -ItemType File -Force cookies/youtube_cookies.txt, cookies/facebook.txt | Out-Null
 ```
 
-If that file exists, the downloader appends `--cookies C:\Users\Hp\youtube_cookies.txt` to YouTube downloads. If it does not exist, YouTube downloads continue without cookies. Startup logs report whether `yt-dlp`, `node`, and the YouTube cookies file were found.
+**2. Export your cookies in Netscape `cookies.txt` format.**
+
+The easiest way is the **"Get cookies.txt LOCALLY"** browser extension (open-source, exports locally without sending data anywhere):
+
+- Chrome / Edge: install ["Get cookies.txt LOCALLY"](https://chromewebstore.google.com/detail/get-cookiestxt-locally/cclelndahbckbenkjhflpdbgdldlbecc) from the Chrome Web Store.
+- Firefox: install the equivalent "cookies.txt" add-on from Firefox Add-ons.
+
+Then:
+
+1. Log in to **youtube.com** (and/or **facebook.com**) in that browser.
+2. Open the site, click the extension, and choose **Export** for the current site.
+3. Save/replace the file as `cookies/youtube_cookies.txt` (and `cookies/facebook.txt`).
+
+**3. That's it.** On startup the bot logs whether `yt-dlp`, `node`, and the cookies files were found. Inside the container the paths are `/app/cookies/youtube_cookies.txt` and `/app/cookies/facebook.txt` (set via `YOUTUBE_COOKIES_PATH` / `FACEBOOK_COOKIES_PATH`); you only deal with the `cookies/` directory on the host.
+
+YouTube downloads also use `yt-dlp` with Node.js runtime support and GitHub-hosted EJS remote components. For Facebook the downloader additionally uses Chrome impersonation, a desktop user-agent, and Android/Web/generic extraction retries before returning `Facebook extraction blocked or login required`.
+
+> Cookies expire. If YouTube or Facebook downloads start failing again, re-export and replace the files.
 
 Helper scripts:
 
