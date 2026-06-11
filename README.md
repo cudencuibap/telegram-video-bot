@@ -23,28 +23,38 @@ Docker-first Telegram bot for downloading videos from YouTube, TikTok, Facebook 
 .
 ├── app/
 │   ├── __init__.py
-│   ├── healthcheck.py
-│   ├── main.py
-│   └── settings.py
+│   ├── healthcheck.py        # Docker healthcheck entrypoint
+│   ├── main.py               # Bot wiring, command handlers
+│   └── settings.py           # Environment-driven configuration
 ├── services/
 │   ├── __init__.py
-│   ├── cleanup.py
-│   ├── downloader.py
-│   └── queue.py
+│   ├── cleanup.py            # Download artifact cleanup
+│   ├── downloader.py         # yt-dlp orchestration + post-processing
+│   ├── ffmpeg_utils.py       # ffmpeg/ffprobe wrappers (trim, crop, delogo)
+│   ├── queue.py              # In-process bounded download queue
+│   └── watermark.py          # OpenCV watermark/overlay detection
 ├── utils/
 │   ├── __init__.py
 │   ├── health.py
 │   ├── logging.py
 │   ├── rate_limiter.py
 │   └── url.py
+├── scripts/
+│   ├── test_clean.sh         # Manual clean-download pipeline test
+│   └── test_delogo.sh        # Manual delogo pipeline test
+├── cookies/                  # Not tracked; you create this (see Cookies)
+│   ├── facebook.txt
+│   └── youtube_cookies.txt
 ├── downloads/
 │   └── .gitkeep
 ├── .dockerignore
 ├── .env.example
 ├── .gitignore
 ├── bot.py
+├── CLAUDE.md
 ├── docker-compose.yml
 ├── Dockerfile
+├── LICENSE
 ├── README.md
 └── requirements.txt
 ```
