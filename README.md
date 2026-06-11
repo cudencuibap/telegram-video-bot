@@ -14,6 +14,7 @@ Docker-first Telegram bot for downloading videos from YouTube, TikTok, Facebook 
 - Automatic startup, per-job, and shutdown cleanup
 - Healthcheck command for Docker
 - H264/AAC MP4 output settings for Telegram compatibility
+- Private clean download mode with optional local ffmpeg delogo cleanup
 - Graceful shutdown through `python-telegram-bot`
 
 ## Project Structure
@@ -64,6 +65,86 @@ TELEGRAM_BOT_TOKEN=123456:your-token
 
 Do not commit `.env`. It is intentionally ignored by Git and Docker.
 
+### Clean Download Mode
+
+This bot is intended for private local use, not public SaaS operation. Clean mode first tries to obtain original clean source streams with `yt-dlp`; watermark cleanup is only attempted in `cleanforce` after the downloaded source already contains detected social UI or a static corner mark.
+
+Commands:
+
+```text
+/dl URL
+/dl clean URL
+/dl cleanforce URL
+/dl short URL START END
+/dl short15 URL
+/dl clip URL START END cleanforce
+```
+
+`/dl clean URL` disables subtitle downloads and embedding, disables embedded metadata and thumbnails, strips chapters, outputs MP4 only, and prefers H264/AVC video with M4A/AAC audio. The final local render is Android/iPhone compatible MP4 with H264, AAC, `yuv420p`, and fast-start metadata.
+
+`/dl cleanforce URL` does the same clean download, then scans the top-left, top-right, bottom-left, and bottom-right corners with OpenCV. If a static watermark is detected and `ENABLE_DELOGO=true`, it runs ffmpeg `delogo` while preserving audio. If delogo fails and `ENABLE_CROP_FALLBACK=true`, it crops from the closest edge. It never upscales and never burns subtitles.
+
+Set `SOCIAL_CLEAN_MODE=true` to make `cleanforce` return only the pure video content using minimal crop-first cleanup. In this profile the bot detects top reply/comment banners first, then corner logos/watermarks, crops 5-12% from the top only when a top overlay is found, and crops 2-5% from side edges for static corner marks. It preserves the center frame, avoids full-frame blur/delogo, and keeps the pixels undistorted.
+
+Short clip commands trim before upload:
+
+```text
+/dl short URL 00:10 00:25
+/dl short15 URL
+/dl clip URL 00:10 00:25 cleanforce
+```
+
+`/dl short URL START END` exports only that timestamp range. `/dl short15 URL` exports the first 15 seconds. `/dl clip URL START END cleanforce` trims first, then applies the same cleanforce crop/delogo/social-clean behavior and strips metadata/subtitles. Trim-only jobs use ffmpeg stream copy for speed and audio sync; if copy fails, the bot falls back to H264/AAC re-encode. Jobs that apply crop or delogo re-encode with H264/AAC while preserving fps and aspect ratio.
+
+Configuration:
+
+```env
+CLEAN_MODE_DEFAULT=false
+SOCIAL_CLEAN_MODE=false
+ENABLE_DELOGO=true
+ENABLE_CROP_FALLBACK=true
+AUTO_DETECT_WATERMARK=true
+OUTPUT_FORMAT=mp4
+VIDEO_CODEC=libx264
+AUDIO_CODEC=aac
+FFMPEG_PRESET=fast
+CRF=23
+WATERMARK_MIN_CONFIDENCE=0.58
+WATERMARK_SCAN_SECONDS=12
+WATERMARK_CORNER_RATIO=0.28
+```
+
+Clean mode logs the selected source format, whether social UI or a watermark was detected, crop margins or delogo coordinates, whether crop fallback was used, and the final render size.
+
+### Facebook Cookies
+
+Facebook often blocks anonymous extraction from Docker. Export browser cookies in Netscape `cookies.txt` format and place them at:
+
+```text
+cookies/facebook.txt
+```
+
+Docker Compose mounts that file into `/app/cookies/facebook.txt` automatically. The downloader uses Chrome impersonation, a modern desktop user-agent, Facebook Android/Web extraction retries, and a generic fallback before returning `Facebook extraction blocked or login required`.
+
+### YouTube Cookies
+
+YouTube downloads use `yt-dlp` with Node.js JavaScript runtime support and GitHub-hosted EJS remote components. If available, the bot also sends a cookies file to `yt-dlp`.
+
+Export YouTube browser cookies in Netscape `cookies.txt` format and save them at:
+
+```text
+C:\Users\Hp\youtube_cookies.txt
+```
+
+If that file exists, the downloader appends `--cookies C:\Users\Hp\youtube_cookies.txt` to YouTube downloads. If it does not exist, YouTube downloads continue without cookies. Startup logs report whether `yt-dlp`, `node`, and the YouTube cookies file were found.
+
+Helper scripts:
+
+```bash
+scripts/test_clean.sh "https://example.com/video"
+scripts/test_delogo.sh downloads/input.mp4 10 10 120 60
+```
+
 ## Run With Docker Compose
 
 ```bash
@@ -79,7 +160,7 @@ docker compose down
 
 ## Run Locally
 
-Install Python 3.11+, `ffmpeg`, and dependencies:
+Install Python 3.11+, `ffmpeg`, Node.js, and dependencies:
 
 ```bash
 pip install -r requirements.txt
