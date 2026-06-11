@@ -73,6 +73,19 @@ To run **without Docker** (local/native), you additionally need:
 └── requirements.txt
 ```
 
+## Get a Telegram Bot Token
+
+The bot needs a token issued by Telegram's official [@BotFather](https://t.me/BotFather):
+
+1. Open Telegram and start a chat with **@BotFather**.
+2. Send `/newbot`.
+3. Choose a **display name** (e.g. `My Video Downloader`).
+4. Choose a **username** ending in `bot` (e.g. `my_video_dl_bot`).
+5. BotFather replies with a token like `123456789:AAExxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`.
+6. Copy that token — it goes into `TELEGRAM_BOT_TOKEN` in your `.env` (next section).
+
+Keep the token secret. If it leaks, send `/revoke` to @BotFather to invalidate it and get a new one.
+
 ## Configuration
 
 Create a `.env` file from the example:
