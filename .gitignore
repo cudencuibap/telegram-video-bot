@@ -5,6 +5,8 @@
 downloads/*
 !downloads/.gitkeep
 
+cookies/
+
 __pycache__/
 *.py[cod]
 *.pyo
