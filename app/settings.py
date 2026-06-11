@@ -79,7 +79,7 @@ def load_settings() -> Settings:
         watermark_scan_seconds=_int("WATERMARK_SCAN_SECONDS", 12, minimum=2),
         watermark_corner_ratio=_float("WATERMARK_CORNER_RATIO", 0.28, minimum=0.1, maximum=0.45),
         facebook_cookies_path=Path(os.getenv("FACEBOOK_COOKIES_PATH", "/app/cookies/facebook.txt")).expanduser(),
-        youtube_cookies_path=Path(os.getenv("YOUTUBE_COOKIES_PATH", r"C:\Users\Hp\youtube_cookies.txt")).expanduser(),
+        youtube_cookies_path=Path(os.getenv("YOUTUBE_COOKIES_PATH", "cookies/youtube_cookies.txt")).expanduser(),
     )
     settings.download_dir.mkdir(parents=True, exist_ok=True)
     return settings
