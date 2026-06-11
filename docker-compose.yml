@@ -6,8 +6,14 @@ services:
     init: true
     volumes:
       - ./downloads:/app/downloads
+      # Mount the whole cookies directory, not individual files. Docker Desktop
+      # on Windows often mis-mounts a single-file bind as a directory, which
+      # makes yt-dlp fail with "[Errno 21] Is a directory".
+      - ./cookies:/app/cookies
     env_file:
       - .env
+    environment:
+      YOUTUBE_COOKIES_PATH: /app/cookies/youtube_cookies.txt
     healthcheck:
       test: ["CMD", "python", "-m", "app.healthcheck"]
       interval: 30s
