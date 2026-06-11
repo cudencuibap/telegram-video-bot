@@ -7,7 +7,7 @@ from pathlib import Path
 from telegram.constants import ChatAction
 
 from services.cleanup import CleanupService
-from services.downloader import DownloadError, VideoDownloader
+from services.downloader import DownloadError, DownloadMode, TrimSpec, VideoDownloader
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +17,8 @@ class DownloadJob:
     update: object
     context: object
     url: str
+    mode: DownloadMode = "normal"
+    trim: TrimSpec | None = None
 
 
 class DownloadQueue:
@@ -39,8 +41,15 @@ class DownloadQueue:
     def size(self) -> int:
         return self._queue.qsize()
 
-    async def enqueue(self, update, context, url: str) -> int:
-        job = DownloadJob(update=update, context=context, url=url)
+    async def enqueue(
+        self,
+        update,
+        context,
+        url: str,
+        mode: DownloadMode = "normal",
+        trim: TrimSpec | None = None,
+    ) -> int:
+        job = DownloadJob(update=update, context=context, url=url, mode=mode, trim=trim)
         self._queue.put_nowait(job)
         return self._queue.qsize()
 
@@ -99,7 +108,7 @@ class DownloadQueue:
 
         try:
             await job.context.bot.send_chat_action(chat_id=chat.id, action=ChatAction.UPLOAD_VIDEO)
-            result = await self.downloader.download(job.url, on_progress)
+            result = await self.downloader.download(job.url, on_progress, job.mode, job.trim)
             downloaded_path = result.path
             await progress_message.edit_text("Upload started.")
             with downloaded_path.open("rb") as video:
