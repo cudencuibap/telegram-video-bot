@@ -17,6 +17,20 @@ Docker-first Telegram bot for downloading videos from YouTube, TikTok, Facebook 
 - Private clean download mode with optional local ffmpeg delogo cleanup
 - Graceful shutdown through `python-telegram-bot`
 
+## Prerequisites
+
+The Docker path is recommended — the image already bundles `ffmpeg`, `yt-dlp`, and Node.js, so you only need:
+
+- **Docker Desktop** (or Docker Engine + Docker Compose v2) — Windows, macOS, or Linux.
+- **Git** — to clone the repository.
+- A **Telegram bot token** (see [Get a Telegram Bot Token](#get-a-telegram-bot-token)).
+
+To run **without Docker** (local/native), you additionally need:
+
+- **Python 3.11+**
+- **ffmpeg** (must be on your `PATH`)
+- **Node.js** (required for YouTube JavaScript challenge solving)
+
 ## Project Structure
 
 ```text
