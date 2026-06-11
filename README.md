@@ -223,6 +223,42 @@ python bot.py
 
 On Windows, install `ffmpeg` and make sure it is available on `PATH`.
 
+## Troubleshooting
+
+### `[Errno 21] Is a directory: '/app/cookies/youtube_cookies.txt'`
+
+yt-dlp is seeing the cookies path as a directory instead of a file. This happens on Docker Desktop for Windows when a single-file bind mount is mis-mapped, or when the host file does not exist and Docker auto-creates a directory in its place.
+
+Fix:
+
+1. Make sure the host file is a real file: `cookies/youtube_cookies.txt` (see [Cookies](#cookies-strongly-recommended-for-youtube-often-required-for-facebook)).
+2. Recreate the container so the corrected mount takes effect:
+
+   ```bash
+   docker compose down
+   docker compose up -d
+   ```
+
+This project already mounts the whole `cookies/` directory (`./cookies:/app/cookies`) rather than individual files to avoid this. Do not switch back to per-file mounts.
+
+### YouTube: "Sign in to confirm you're not a bot" / sign-in required
+
+YouTube is asking for authentication. Provide fresh YouTube cookies:
+
+1. Re-export `cookies/youtube_cookies.txt` while logged in to youtube.com (see [Cookies](#cookies-strongly-recommended-for-youtube-often-required-for-facebook)).
+2. Restart the bot: `docker compose restart` (or rerun `python bot.py` locally).
+
+If it still fails, your cookies likely expired — export them again. Also confirm `node` is available (startup logs report it); it is required for YouTube challenge solving.
+
+### `Facebook extraction blocked or login required`
+
+Facebook blocked anonymous extraction. This almost always means cookies are missing or stale:
+
+1. Provide/refresh `cookies/facebook.txt` while logged in to facebook.com.
+2. Restart the bot.
+
+Note that some Facebook videos are private or region-locked and cannot be downloaded even with valid cookies.
+
 ## VPS Deployment
 
 1. Install Docker and Docker Compose.
